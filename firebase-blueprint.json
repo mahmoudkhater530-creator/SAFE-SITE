@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access control for industrial HSE",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "safety_supervisor", "worker_contractor"] },
+        "department": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "company": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Marker document for admin privileges",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 120 },
+        "assignedAt": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Permit": {
+      "title": "Permit",
+      "description": "Permit to Work (PTW) industrial safety permit",
+      "type": "object",
+      "properties": {
+        "permitNumber": { "type": "string", "maxLength": 50 },
+        "title": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "enum": ["hot_work", "confined_space", "working_at_height", "electrical", "excavation", "hazardous_chemical", "general"] },
+        "location": { "type": "string", "maxLength": 200 },
+        "contractor": { "type": "string", "maxLength": 200 },
+        "workDescription": { "type": "string", "maxLength": 1000 },
+        "hazards": { "type": "array" },
+        "precautions": { "type": "array" },
+        "ppe": { "type": "array" },
+        "gasTestingRequired": { "type": "boolean" },
+        "gasTestingDetails": { "type": "string", "maxLength": 300 },
+        "startDateTime": { "type": "string" },
+        "endDateTime": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "pending_approval", "approved", "active", "expired", "closed", "cancelled"] },
+        "requesterId": { "type": "string", "maxLength": 128 },
+        "requesterName": { "type": "string", "maxLength": 100 },
+        "requesterSignature": { "type": "string", "maxLength": 500 },
+        "approverId": { "type": "string", "maxLength": 128 },
+        "approverName": { "type": "string", "maxLength": 100 },
+        "approverSignature": { "type": "string", "maxLength": 500 },
+        "approvalNotes": { "type": "string", "maxLength": 500 },
+        "cancellationReason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["permitNumber", "type", "location", "contractor", "workDescription", "startDateTime", "endDateTime", "status", "requesterId"]
+    },
+    "Inspection": {
+      "title": "Inspection",
+      "description": "Safety inspection checklists and risk assessments",
+      "type": "object",
+      "properties": {
+        "inspectionNumber": { "type": "string", "maxLength": 50 },
+        "title": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 200 },
+        "inspectorId": { "type": "string", "maxLength": 128 },
+        "inspectorName": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string" },
+        "status": { "type": "string", "enum": ["in_progress", "completed", "action_required"] },
+        "riskLevel": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "probability": { "type": "number" },
+        "severity": { "type": "number" },
+        "items": { "type": "array" },
+        "correctiveActions": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["inspectionNumber", "title", "location", "inspectorId", "date", "status"]
+    },
+    "EquipmentDailyInspection": {
+      "title": "EquipmentDailyInspection",
+      "description": "Daily inspection cards for Forklift, Crane, Manlift and power tools",
+      "type": "object",
+      "properties": {
+        "cardType": { "type": "string", "enum": ["forklift", "crane", "manlift", "drill", "grinder", "bench_drill", "welding", "rotary_hammer"] },
+        "equipmentNumber": { "type": "string", "maxLength": 100 },
+        "equipmentType": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string" },
+        "departmentOrLocation": { "type": "string", "maxLength": 200 },
+        "operatorName": { "type": "string", "maxLength": 100 },
+        "hourMeter": { "type": "string", "maxLength": 50 },
+        "items": { "type": "array" },
+        "liftingEquipmentItems": { "type": "array" },
+        "operationalTestItems": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "finalDecision": { "type": "string", "enum": ["operational", "out_of_service"] },
+        "supervisorName": { "type": "string", "maxLength": 100 },
+        "operatorSignature": { "type": "string", "maxLength": 200 },
+        "supervisorSignature": { "type": "string", "maxLength": 200 },
+        "inspectorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["cardType", "equipmentNumber", "date", "operatorName", "finalDecision"]
+    },
+    "Incident": {
+      "title": "Incident",
+      "description": "Industrial incident and near-miss report",
+      "type": "object",
+      "properties": {
+        "incidentNumber": { "type": "string", "maxLength": 50 },
+        "type": { "type": "string", "enum": ["injury", "near_miss", "property_damage", "environmental", "spill"] },
+        "severity": { "type": "string", "enum": ["minor", "moderate", "severe", "critical"] },
+        "dateTime": { "type": "string" },
+        "location": { "type": "string", "maxLength": 200 },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "reporterName": { "type": "string", "maxLength": 100 },
+        "injuredPersons": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "rootCauses": { "type": "string", "maxLength": 1000 },
+        "correctiveActions": { "type": "string", "maxLength": 1000 },
+        "witnesses": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "investigating", "actions_pending", "closed"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["incidentNumber", "type", "dateTime", "location", "reporterId", "description", "status"]
+    },
+    "MaintenanceTicket": {
+      "title": "MaintenanceTicket",
+      "description": "Equipment breakdown and maintenance reports",
+      "type": "object",
+      "properties": {
+        "ticketNumber": { "type": "string", "maxLength": 50 },
+        "equipmentOrLocation": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["new", "in_progress", "repaired", "closed"] },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "reporterName": { "type": "string", "maxLength": 100 },
+        "assignedTechnician": { "type": "string", "maxLength": 100 },
+        "resolutionNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ticketNumber", "equipmentOrLocation", "description", "priority", "status", "reporterId"]
+    },
+    "Equipment": {
+      "title": "Equipment",
+      "description": "Industrial equipment and periodic inspection records",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 50 },
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 100 },
+        "location": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["operational", "needs_maintenance", "out_of_service"] },
+        "lastInspectionDate": { "type": "string" },
+        "nextInspectionDate": { "type": "string" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["code", "name", "category", "location", "status", "nextInspectionDate"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and credentials with role information"
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Designated administrator UIDs"
+    },
+    "/permits/{permitId}": {
+      "schema": { "$ref": "#/entities/Permit" },
+      "description": "Permit to Work records with full safety details"
+    },
+    "/inspections/{inspectionId}": {
+      "schema": { "$ref": "#/entities/Inspection" },
+      "description": "Safety inspection checklists and risk assessments"
+    },
+    "/equipment_inspections/{cardId}": {
+      "schema": { "$ref": "#/entities/EquipmentDailyInspection" },
+      "description": "Equipment daily inspection cards"
+    },
+    "/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/Incident" },
+      "description": "Safety incident and near-miss reports"
+    },
+    "/maintenance/{maintenanceId}": {
+      "schema": { "$ref": "#/entities/MaintenanceTicket" },
+      "description": "Maintenance tickets and breakdown requests"
+    },
+    "/equipment/{equipmentId}": {
+      "schema": { "$ref": "#/entities/Equipment" },
+      "description": "Equipment asset registry and inspection tracking"
+    }
+  }
+}

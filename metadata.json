@@ -1,0 +1,6 @@
+{
+  "name": "SAFE SITE - نظام إدارة السلامة والصحة المهنية",
+  "description": "منظومة متكاملة وشاملة لإدارة السلامة والصحة المهنية (HSE)، تصاريح العمل الإلكترونية، سجل الأرشيف، والتفتيش الصناعي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

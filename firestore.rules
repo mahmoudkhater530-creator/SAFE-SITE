@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'mahmoudkhater989@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isSupervisor() {
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'safety_supervisor'])
+      );
+    }
+
+    // Test connection doc
+    match /test/{testId} {
+      allow read, write: if true;
+    }
+
+    // Admins marker collection
+    match /admins/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // User profiles & credentials
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin() || isSupervisor());
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(userId) &&
+        (incoming().role == 'worker_contractor' || incoming().role == 'safety_supervisor' || isAdmin());
+      allow update: if isSignedIn() && (
+        isAdmin() || 
+        (request.auth.uid == userId && incoming().role == existing().role)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Permits to Work
+    match /permits/{permitId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(permitId) &&
+        incoming().requesterId == request.auth.uid &&
+        incoming().permitNumber is string && incoming().permitNumber.size() <= 50 &&
+        incoming().location is string && incoming().location.size() <= 200;
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (
+          !(existing().status in ['expired', 'cancelled']) &&
+          (isSupervisor() || existing().requesterId == request.auth.uid)
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Safety Inspections
+    match /inspections/{inspectionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(inspectionId) &&
+        incoming().inspectorId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAdmin() || isSupervisor() || existing().inspectorId == request.auth.uid
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Equipment Daily Inspection Cards
+    match /equipment_inspections/{cardId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(cardId);
+      allow update: if isSignedIn() && (
+        isAdmin() || isSupervisor() || existing().inspectorId == request.auth.uid
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Incident Reports
+    match /incidents/{incidentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(incidentId) &&
+        incoming().reporterId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (
+          existing().status != 'closed' &&
+          (isSupervisor() || existing().reporterId == request.auth.uid)
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Maintenance & Breakdown tickets
+    match /maintenance/{ticketId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+        incoming().reporterId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (
+          existing().status != 'closed' &&
+          (isSupervisor() || existing().reporterId == request.auth.uid)
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Equipment registry
+    match /equipment/{equipmentId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && (isAdmin() || isSupervisor());
+    }
+  }
+}
