@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppProvider } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PermitProvider } from './context/PermitContext';
@@ -19,9 +19,24 @@ import { PermitDetailsModal } from './components/permits/PermitDetailsModal';
 import { PermitPrintView } from './components/permits/PermitPrintView';
 import { Permit } from './types';
 
+type SubTab = 'active' | 'archive';
+
+// ---- History helpers (زر الرجوع) ----
+const openOverlayHistory = () => {
+  const s = window.history.state || {};
+  if (s.overlay) return; // نافذة مفتوحة بالفعل، منكررش
+  window.history.pushState({ ...s, overlay: true }, '');
+};
+
+const closeOverlayHistory = () => {
+  if (window.history.state && window.history.state.overlay) {
+    window.history.back();
+  }
+};
+
 const MainLayout: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
-  const [permitsSubTab, setPermitsSubTab] = useState<'active' | 'archive'>('active');
+  const [permitsSubTab, setPermitsSubTab] = useState<SubTab>('active');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isPermitFormOpen, setIsPermitFormOpen] = useState(false);
@@ -31,34 +46,104 @@ const MainLayout: React.FC = () => {
 
   const { isAdmin } = useAuth();
 
-  const handleNavigateTab = (tab: NavTab) => {
-    if (tab === 'archive') {
-      setCurrentTab('permits');
-      setPermitsSubTab('archive');
-    } else {
-      if (tab === 'permits') {
-        setPermitsSubTab('active');
+  // ربط زر الرجوع
+  useEffect(() => {
+    window.history.replaceState({ tab: 'dashboard', sub: 'active' }, '');
+
+    const onPopState = (e: PopStateEvent) => {
+      // اقفل أي نافذة أو قائمة مفتوحة
+      setIsSidebarOpen(false);
+      setIsAuthModalOpen(false);
+      setIsPermitFormOpen(false);
+      setEditingPermit(null);
+      setSelectedPermitForDetails(null);
+      setSelectedPermitForPrint(null);
+
+      const s = e.state;
+      if (s && s.tab) {
+        setCurrentTab(s.tab as NavTab);
+        setPermitsSubTab((s.sub as SubTab) || 'active');
       }
-      setCurrentTab(tab);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleNavigateTab = (tab: NavTab) => {
+    let nextTab: NavTab = tab;
+    let nextSub: SubTab = 'active';
+    if (tab === 'archive') {
+      nextTab = 'permits';
+      nextSub = 'archive';
+    }
+
+    const s = window.history.state || {};
+    const next = { tab: nextTab, sub: nextSub };
+    if (s.overlay) {
+      window.history.replaceState(next, '');
+    } else if (s.tab !== nextTab || s.sub !== nextSub) {
+      window.history.pushState(next, '');
+    }
+
+    setCurrentTab(nextTab);
+    setPermitsSubTab(nextSub);
+    setIsSidebarOpen(false);
+  };
+
+  // القائمة الجانبية
+  const toggleSidebar = () => {
+    if (isSidebarOpen) {
+      closeSidebar();
+    } else {
+      setIsSidebarOpen(true);
+      openOverlayHistory();
     }
   };
 
+  const closeSidebar = () => {
+    setIsSidebarOpen(false);
+    closeOverlayHistory();
+  };
+
+  // نافذة تسجيل الدخول
+  const openAuthModal = () => {
+    setIsAuthModalOpen(true);
+    openOverlayHistory();
+  };
+
+  const closeAuthModal = () => {
+    setIsAuthModalOpen(false);
+    closeOverlayHistory();
+  };
+
+  // التصاريح
   const handleOpenPrint = (permit: Permit) => {
     setSelectedPermitForPrint(permit);
+    openOverlayHistory();
   };
 
   const handleOpenDetails = (permit: Permit) => {
     setSelectedPermitForDetails(permit);
+    openOverlayHistory();
   };
 
   const handleOpenCreatePermit = () => {
     setEditingPermit(null);
     setIsPermitFormOpen(true);
+    openOverlayHistory();
   };
 
   const handleOpenEditPermit = (permit: Permit) => {
     setEditingPermit(permit);
     setIsPermitFormOpen(true);
+    openOverlayHistory();
+  };
+
+  const closePermitForm = () => {
+    setIsPermitFormOpen(false);
+    setEditingPermit(null);
+    closeOverlayHistory();
   };
 
   return (
@@ -66,8 +151,8 @@ const MainLayout: React.FC = () => {
       
       {/* Top Navbar */}
       <Navbar 
-        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-        onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        onToggleSidebar={toggleSidebar}
+        onOpenAuthModal={openAuthModal}
       />
 
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
@@ -77,7 +162,7 @@ const MainLayout: React.FC = () => {
           currentTab={currentTab}
           onSelectTab={handleNavigateTab}
           isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
+          onClose={closeSidebar}
         />
 
         {/* Main Content Viewport */}
@@ -126,22 +211,22 @@ const MainLayout: React.FC = () => {
       {/* Global Modals */}
       <AuthModal 
         isOpen={isAuthModalOpen} 
-        onClose={() => setIsAuthModalOpen(false)} 
+        onClose={closeAuthModal} 
       />
 
       <PermitFormModal 
         isOpen={isPermitFormOpen} 
         permitToEdit={editingPermit}
-        onClose={() => {
-          setIsPermitFormOpen(false);
-          setEditingPermit(null);
-        }} 
+        onClose={closePermitForm} 
       />
 
       {selectedPermitForDetails && (
         <PermitDetailsModal 
           permit={selectedPermitForDetails}
-          onClose={() => setSelectedPermitForDetails(null)}
+          onClose={() => {
+            setSelectedPermitForDetails(null);
+            closeOverlayHistory();
+          }}
           onEdit={(p) => {
             setSelectedPermitForDetails(null);
             handleOpenEditPermit(p);
@@ -156,7 +241,10 @@ const MainLayout: React.FC = () => {
       {selectedPermitForPrint && (
         <PermitPrintView 
           permit={selectedPermitForPrint}
-          onClose={() => setSelectedPermitForPrint(null)}
+          onClose={() => {
+            setSelectedPermitForPrint(null);
+            closeOverlayHistory();
+          }}
         />
       )}
 
